@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stremio addon updater</title>
+<meta name="description" content="Check every installed Stremio addon and update the ones that changed.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="../logo.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="ticket">
+    <h1 id="head" aria-live="polite">Update your Stremio addons</h1>
+    <p id="sub">Sign in once. After that, opening this page checks every addon you have installed.</p>
+    <div class="actions">
+      <button id="main" class="primary">Sign in with Stremio</button>
+    </div>
+  </header>
+
+  <section id="link" hidden>
+    <p>Stremio will ask you to approve this code. Sign in there if it asks, approve, then come back here.</p>
+    <p class="code" id="code"></p>
+    <a id="open" class="primary" target="_blank" rel="noopener noreferrer">Open Stremio to approve</a>
+    <p class="note" id="linknote">Waiting for your approval.</p>
+  </section>
+
+  <ul id="list"></ul>
+
+  <section id="tools" hidden>
+    <button id="recheck">Check again</button>
+    <button id="undo" hidden>Undo last update</button>
+    <button id="save">Save a backup file</button>
+    <button id="out">Sign out</button>
+  </section>
+
+  <footer>
+    <p>This page talks only to Stremio and to the addons' own servers. Your sign-in stays in this browser, and a backup is kept here before every update.</p>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

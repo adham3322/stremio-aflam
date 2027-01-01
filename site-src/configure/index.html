@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Stremio addon updater</title>
-<meta name="description" content="Check every installed Stremio addon and update the ones that changed.">
+<title>أفلام ومسلسلات عربية</title>
+<meta name="description" content="Search the Arabic films and series addon for Stremio.">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https:; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="../logo.png">
@@ -15,45 +15,22 @@
 <body>
 <main>
   <header class="ticket">
-    <h1 id="head" aria-live="polite">Update your Stremio addons</h1>
-    <p id="sub">Sign in once. After that, opening this page checks every addon you have installed.</p>
-    <div class="actions">
-      <button id="main" class="primary">Sign in with Stremio</button>
-    </div>
-  </header>
-
-  <section id="link" hidden>
-    <p>Stremio will ask you to approve this code. Sign in there if it asks, approve, then come back here.</p>
-    <p class="code" id="code"></p>
-    <a id="open" class="primary" target="_blank" rel="noopener noreferrer">Open Stremio to approve</a>
-    <p class="note" id="linknote">Waiting for your approval.</p>
-  </section>
-
-  <ul id="list"></ul>
-
-  <section id="tools" hidden>
-    <button id="recheck">Check again</button>
-    <button id="undo" hidden>Undo last update</button>
-    <button id="save">Save a backup file</button>
-    <button id="out">Sign out</button>
-  </section>
-
-  <section class="aflam">
-    <h2>أفلام ومسلسلات عربية</h2>
+    <h1 lang="ar" dir="rtl">أفلام ومسلسلات عربية</h1>
     <p>Full Arabic films and series from the official YouTube channels of their producers and TV stations.</p>
+  </header>
+  <section>
+    <label for="q">Search the list</label>
+    <input id="q" type="search" dir="auto" autocomplete="off" placeholder="اسم الفيلم أو المسلسل أو الممثل">
+    <p class="note" id="qnote" aria-live="polite"></p>
+    <ul id="found" dir="rtl"></ul>
     <p class="count" id="count"></p>
     <div class="row">
       <a id="install" class="secondary">Install in Stremio</a>
       <button id="copy">Copy addon address</button>
     </div>
-    <label for="q">Search the list</label>
-    <input id="q" type="search" dir="auto" autocomplete="off" placeholder="اسم الفيلم أو المسلسل أو الممثل">
-    <p class="note" id="qnote" aria-live="polite"></p>
-    <ul id="found" dir="rtl"></ul>
   </section>
-
   <footer>
-    <p>This page talks only to Stremio and to the addons' own servers. Your sign-in stays in this browser, and a backup is kept here before every update.</p>
+    <p>To update your addons, open the <a href="../updater/configure/">addon updater</a>.</p>
   </footer>
 </main>
 <script src="app.js"></script>

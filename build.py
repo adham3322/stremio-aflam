@@ -3,7 +3,7 @@ import hashlib, json, os, re, shutil, sys, time, unicodedata, datetime, statisti
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote
-VERSION="1.0.0"; BASE="https://adham3322.github.io/stremio-aflam/"
+VERSION="1.0.1"; BASE="https://adham3322.github.io/stremio-aflam/"
 HERE=os.path.dirname(os.path.abspath(__file__)); C=os.path.join(HERE,"cache"); D=os.path.join(HERE,"docs")
 AR="\u0600-\u06ff"
 DIG=str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹","01234567890123456789")
@@ -221,6 +221,13 @@ def catalog(t,cid,items,genres):
         end=(len(rows)+PAGE-1)//PAGE*PAGE or PAGE; write(f"catalog/{t}/{cid}/"+"&".join(x for x in(base,f"skip={end}") if x)+".json",{"metas":[]})
     pages("",items)
     for g in genres: pages("genre="+g,[m for m in items if g in m["_g"]])
+def site():
+    """The two pages and the small addon whose only job is to open the updater page."""
+    for x in("configure","updater"): shutil.rmtree(os.path.join(D,x),ignore_errors=True); shutil.copytree(os.path.join(HERE,"site-src",x),os.path.join(D,x))
+    for x in("logo.png","index.html"): shutil.copy(os.path.join(HERE,"site-src",x),D)
+    write("updater/manifest.json",{"id":"io.github.adham3322.updater","version":"1.0.0","name":"Addon Updater","description":"Press the gear or Configure button to check all your addons and update them.",
+        "logo":BASE+"updater/logo.png","types":["other"],"resources":[],"catalogs":[],"behaviorHints":{"configurable":True}})
+    open(os.path.join(D,".nojekyll"),"w").close()
 def main():
     L=json.load(open(os.path.join(C,"listing.json"))); ch={c["id"]:c for c in json.load(open(os.path.join(HERE,"channels.json")))}
     F=[f[0] for f in films(L,ch)]; S=[s[0] for s in series(L,ch)]
@@ -279,11 +286,11 @@ def main():
           ("series","aflam-ramadan","مسلسلات رمضان",R["ramadan"],sorted(opts(R["ramadan"],2,1),reverse=True)),("series","aflam-kids","أطفال",R["kids"],opts(R["kids"],0)),
           ("movie","aflam-plays","مسرحيات وتمثيليات",M["plays"],opts(M["plays"],0))]
     for t,c,n,it,g in cats: catalog(t,c,it,g); print(n,len(it),len(g),flush=True)
-    man={"id":"io.github.adham3322.aflam","version":VERSION,"name":"أفلام ومسلسلات عربية","description":"أفلام ومسلسلات ومسرحيات كاملة من القنوات الرسمية للمنتجين والمحطات على يوتيوب. اضغط على زر الإعدادات للبحث ولتحديث كل الإضافات.",
+    man={"id":"io.github.adham3322.aflam","version":VERSION,"name":"أفلام ومسلسلات عربية","description":"أفلام ومسلسلات ومسرحيات كاملة من القنوات الرسمية للمنتجين والمحطات على يوتيوب. اضغط على زر الإعدادات للبحث في القائمة.",
          "logo":BASE+"logo.png","types":["movie","series"],"idPrefixes":["aflam_"],"resources":["catalog","meta","stream"],"behaviorHints":{"configurable":True},
          "catalogs":[{"type":t,"id":c,"name":n,"extra":[{"name":"genre","options":g},{"name":"skip"}]} for t,c,n,it,g in cats]}
     write("manifest.json",man); size=len(json.dumps(man,ensure_ascii=False).encode()); print("manifest bytes",size); assert size<8192
     write("index.json",index); write("stats.json",{"films":len(M["films"]),"plays":len(M["plays"]),"series":len(R["series"]),"kids":len(R["kids"]),"episodes":sum(len(s["eps"]) for s in S),"updated":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
-    shutil.copytree(os.path.join(HERE,"site-src","configure"),os.path.join(D,"configure")); shutil.copy(os.path.join(HERE,"site-src","logo.png"),D); shutil.copy(os.path.join(HERE,"site-src","index.html"),D); open(os.path.join(D,".nojekyll"),"w").close()
+    site();
     print(open(prev).read())
 if __name__=="__main__": main()
