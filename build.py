@@ -194,9 +194,8 @@ def write(path,obj):
     with open(f,"w",encoding="utf-8") as h: json.dump(obj,h,ensure_ascii=False,separators=(",",":"))
 def img(v,big): return f"https://i.ytimg.com/vi/{v}/{'maxresdefault' if big else 'mqdefault'}.jpg"
 def stream(v,src,mins):
-    # The YouTube app comes first: it has the quality menu and YouTube's own "Super resolution".
-    return {"streams":[{"name":"YouTube","description":f"افتح في تطبيق يوتيوب\n{src}\n{mins} دقيقة","externalUrl":"https://www.youtube.com/watch?v="+v},
-                       {"name":"Stremio","description":"شغّل هنا داخل ستريميو","ytId":v}]}
+    # One way to play, in Stremio's own player. Its picture quality is chosen there, in Stremio Upscaler's player bar.
+    return {"streams":[{"name":"Stremio","description":f"شغّل هنا داخل ستريميو\n{src}\n{mins} دقيقة","ytId":v}]}
 def eps(n): return f"{n} حلقات" if 3<=n<=10 else f"{n} حلقة"
 def views(n):
     """4213000 -> 4.2 مليون"""
