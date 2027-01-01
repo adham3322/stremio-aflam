@@ -14,6 +14,7 @@ Two Stremio addons, both served from GitHub Pages:
 - `names.json`: hand corrections to titles, and titles to leave out.
 - `collect.py`: reads the public listings of those channels.
 - `build.py`: sorts them, checks that they are public and playable in other apps, and writes `docs/`.
+- `posters.py`: draws the posters, because the Stremio phone app shows no titles. Fonts in `fonts/` are under the SIL Open Font Licence.
 - `site-src/`: the search page and the updater addon and page.
 
 `.github/workflows/refresh.yml` runs both scripts every Sunday. If far fewer titles come back than last time, it stops and leaves the published list as it is.

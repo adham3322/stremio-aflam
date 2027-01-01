@@ -3,7 +3,8 @@ import hashlib, json, os, re, shutil, sys, time, unicodedata, datetime, statisti
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote
-VERSION="1.0.1"; BASE="https://adham3322.github.io/stremio-aflam/"
+import posters
+VERSION="1.1.0"; TOP="الأكثر مشاهدة"; BASE="https://adham3322.github.io/stremio-aflam/"
 HERE=os.path.dirname(os.path.abspath(__file__)); C=os.path.join(HERE,"cache"); D=os.path.join(HERE,"docs")
 AR="\u0600-\u06ff"
 DIG=str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹","01234567890123456789")
@@ -84,7 +85,7 @@ def films(L,ch):
         name,cast=film_name(x["title"]); name=final(name)
         if not name or len(norm(name))<2 or len(name)>60: continue
         kind="مسرحيات" if play else "تمثيليات تلفزيونية" if tv else "أفلام"
-        out.setdefault((kind,norm(name)),[]).append({"id":x["id"],"name":name,"cast":cast,"min":round(m),"views":x["view_count"] or 0,"channel":c,"kind":kind,"raw":x["title"]})
+        out.setdefault((kind,norm(name)),[]).append({"id":x["id"],"name":name,"cast":cast,"min":round(m),"views":L.get("views",{}).get(x["id"],0),"channel":c,"kind":kind,"raw":x["title"]})
     res=[]
     for v in out.values():
         v.sort(key=lambda f:-f["views"]); keep=[]
@@ -179,7 +180,7 @@ def series(L,ch):
         name,cast=ser_name(d["title"]); name=final(name)
         if not name or len(norm(name))<2 or len(name)>70: continue
         y=Counter(int(a) for a in re.findall(r"رمضان\s*(20[012]\d)",(d["title"]+" "+joined).translate(DIG)))
-        rec={"pl":p,"name":name,"cast":cast,"eps":eps,"numbered":numbered,"channel":d["channel"],"kids":kids,"min":round(med),"ramadan":y.most_common(1)[0][0] if y else None,"views":st.median([x["view_count"] or 0 for _,_,x in eps]),"raw":d["title"]}
+        rec={"pl":p,"name":name,"cast":cast,"eps":eps,"numbered":numbered,"channel":d["channel"],"kids":kids,"min":round(med),"ramadan":y.most_common(1)[0][0] if y else None,"views":st.median([L.get("views",{}).get(x["id"],0) for _,_,x in eps]),"raw":d["title"]}
         out.setdefault((kids,norm(name)),[]).append(rec)
     res=[]
     for v in out.values():
@@ -211,6 +212,12 @@ def img(v,big): return f"https://i.ytimg.com/vi/{v}/{'hq720' if big else 'mqdefa
 def stream(v,src,mins):
     return {"streams":[{"name":"YouTube","description":f"{src}\n{mins} دقيقة","ytId":v},
                        {"name":"YouTube","description":"افتح في تطبيق يوتيوب","externalUrl":"https://www.youtube.com/watch?v="+v}]}
+def eps(n): return f"{n} حلقات" if 3<=n<=10 else f"{n} حلقة"
+def views(n):
+    """4213000 -> 4.2 مليون"""
+    if n>=1e6: return f"{n/1e6:.1f}".rstrip("0").rstrip(".")+" مليون"
+    if n>=1e3: return f"{n/1e3:.0f} ألف"
+    return str(int(n))
 def letter(n): c=norm(n)[:1]; return c if re.match(rf"[{AR}]",c or "") else "#"
 PAGE=100
 def catalog(t,cid,items,genres):
@@ -220,7 +227,7 @@ def catalog(t,cid,items,genres):
             extra="&".join(x for x in(base,f"skip={i}" if i else "") if x); write(f"catalog/{t}/{cid}"+(f"/{extra}.json" if extra else ".json"),part)
         end=(len(rows)+PAGE-1)//PAGE*PAGE or PAGE; write(f"catalog/{t}/{cid}/"+"&".join(x for x in(base,f"skip={end}") if x)+".json",{"metas":[]})
     pages("",items)
-    for g in genres: pages("genre="+g,[m for m in items if g in m["_g"]])
+    for g in genres: pages("genre="+g,items if g==TOP else [m for m in items if g in m["_g"]])
 def site():
     """The two pages and the small addon whose only job is to open the updater page."""
     for x in("configure","updater"): shutil.rmtree(os.path.join(D,x),ignore_errors=True); shutil.copytree(os.path.join(HERE,"site-src",x),os.path.join(D,x))
@@ -230,6 +237,7 @@ def site():
     open(os.path.join(D,".nojekyll"),"w").close()
 def main():
     L=json.load(open(os.path.join(C,"listing.json"))); ch={c["id"]:c for c in json.load(open(os.path.join(HERE,"channels.json")))}
+    if len(L.get("views",{}))<10000: sys.exit("The view counts did not load, so nothing was changed.")
     F=[f[0] for f in films(L,ch)]; S=[s[0] for s in series(L,ch)]
     kidnames={norm(s["name"]) for s in S if s["kids"]}; S=[s for s in S if s["kids"] or norm(s["name"]) not in kidnames]
     best={}
@@ -258,33 +266,38 @@ def main():
         if len(F)<.7*o["films"] or len(S)<.7*(o["series"]+o["kids"]): sys.exit("Far fewer titles than last time, so nothing was changed.")
     with ThreadPoolExecutor(16) as ex: big=dict(zip([f["id"] for f in F]+[s["eps"][0][2]["id"] for s in S],ex.map(hq,[f["id"] for f in F]+[s["eps"][0][2]["id"] for s in S])))
     for x in("catalog","meta","stream","configure"): shutil.rmtree(os.path.join(D,x),ignore_errors=True)
-    os.makedirs(D,exist_ok=True); M={"films":[],"plays":[]}; seen=set(); index=[]
+    os.makedirs(D,exist_ok=True); M={"films":[],"plays":[]}; PD=os.path.join(D,"posters"); used=set(); seen=set(); index=[]
     for f in sorted(F,key=lambda f:-f["views"]):
         key=f["kind"]+norm(f["name"]); i=sid("f",key)
         if i in seen: i=sid("f",key+"2")
         if i in seen: continue
         seen.add(i); src=ch[f["channel"]]["name"]; plays=f["kind"]!="أفلام"
-        m={"id":i,"type":"movie","name":f["name"],"poster":img(f["id"],big[f["id"]]),"posterShape":"landscape","background":img(f["id"],big[f["id"]]),
-           "description":(f"بطولة: {f['cast']}\n" if f["cast"] else "")+f"المصدر: قناة {src} الرسمية على يوتيوب","runtime":f"{f['min']} min","genres":[f["kind"] if plays else src]}
+        label="مسرحية" if f["kind"]=="مسرحيات" else "تمثيلية تلفزيونية" if plays else "فيلم"; art=posters.make(PD,i,f["name"],label,f["cast"],src); used.add(art)
+        m={"id":i,"type":"movie","name":f["name"],"poster":BASE+"posters/"+art,"posterShape":"poster","background":img(f["id"],big[f["id"]]),
+           "description":(f"بطولة: {f['cast']}\n" if f["cast"] else "")+f"{views(f['views'])} مشاهدة\nالمصدر: قناة {src} الرسمية على يوتيوب","runtime":f"{f['min']} min","genres":[f["kind"] if plays else src]}
         m["_g"]=[f["kind"],src] if plays else [src,letter(f["name"])]
-        M["plays" if plays else "films"].append(m); write(f"stream/movie/{i}.json",stream(f["id"],src,f["min"])); index.append([i,"m",f["name"],f["cast"]])
+        M["plays" if plays else "films"].append(m); write(f"stream/movie/{i}.json",stream(f["id"],src,f["min"])); index.append([i,"m",f["name"],f["cast"],f["views"]])
     R={"series":[],"ramadan":[],"kids":[]}
     for s in sorted(S,key=lambda s:-s["views"]):
         i=sid("k" if s["kids"] else "s",norm(s["name"])); src=ch[s["channel"]]["name"]; first=s["eps"][0][2]["id"]; vids=[]
         for sn,n,x in s["eps"]:
             v=f"{i}_{sn}_{n}"; vids.append({"id":v,"title":f"الحلقة {n}","season":sn,"episode":n,"thumbnail":img(x["id"],False)}); write(f"stream/series/{v}.json",stream(x["id"],src,round((x["duration"] or 0)/60)))
-        m={"id":i,"type":"series","name":s["name"],"poster":img(first,big[first]),"posterShape":"landscape","background":img(first,big[first]),
-           "description":(f"بطولة: {s['cast']}\n" if s["cast"] else "")+f"{len(vids)} حلقة\nالمصدر: قناة {src} الرسمية على يوتيوب","runtime":f"{s['min']} min","genres":[src]+([f"رمضان {s['ramadan']}"] if s["ramadan"] else []),"videos":vids}
+        art=posters.make(PD,i,s["name"],("أطفال، " if s["kids"] else "مسلسل، ")+eps(len(vids)),s["cast"],src,s["kids"]); used.add(art)
+        m={"id":i,"type":"series","name":s["name"],"poster":BASE+"posters/"+art,"posterShape":"poster","background":img(first,big[first]),
+           "description":(f"بطولة: {s['cast']}\n" if s["cast"] else "")+f"{eps(len(vids))}، نحو {views(s['views'])} مشاهدة للحلقة\nالمصدر: قناة {src} الرسمية على يوتيوب","runtime":f"{s['min']} min","genres":[src]+([f"رمضان {s['ramadan']}"] if s["ramadan"] else []),"videos":vids}
         m["_g"]=[src,letter(s["name"]),str(s["ramadan"] or "")]
         R["kids" if s["kids"] else "series"].append(m)
         if s["ramadan"] and not s["kids"]: R["ramadan"].append(m)
-        index.append([i,"s",s["name"],s["cast"]])
+        index.append([i,"s",s["name"],s["cast"],int(s["views"])])
     for m in M["films"]+M["plays"]+R["series"]+R["kids"]: write(f"meta/{m['type']}/{m['id']}.json",{"meta":{k:v for k,v in m.items() if k!="_g"}})
+    for x in os.listdir(PD):
+        if x not in used: os.remove(os.path.join(PD,x))
     def opts(items,k,mn=2): return [g for g,n in Counter(m["_g"][k] for m in items if m["_g"][k]).most_common() if n>=mn]
     let=lambda items: sorted(opts(items,1,1))
     cats=[("movie","aflam-films","أفلام عربية",M["films"],opts(M["films"],0)+let(M["films"])),("series","aflam-series","مسلسلات عربية",R["series"],opts(R["series"],0)+let(R["series"])),
           ("series","aflam-ramadan","مسلسلات رمضان",R["ramadan"],sorted(opts(R["ramadan"],2,1),reverse=True)),("series","aflam-kids","أطفال",R["kids"],opts(R["kids"],0)),
           ("movie","aflam-plays","مسرحيات وتمثيليات",M["plays"],opts(M["plays"],0))]
+    cats=[(t,c,n,it,[TOP]+g) for t,c,n,it,g in cats]
     for t,c,n,it,g in cats: catalog(t,c,it,g); print(n,len(it),len(g),flush=True)
     man={"id":"io.github.adham3322.aflam","version":VERSION,"name":"أفلام ومسلسلات عربية","description":"أفلام ومسلسلات ومسرحيات كاملة من القنوات الرسمية للمنتجين والمحطات على يوتيوب. اضغط على زر الإعدادات للبحث في القائمة.",
          "logo":BASE+"logo.png","types":["movie","series"],"idPrefixes":["aflam_"],"resources":["catalog","meta","stream"],"behaviorHints":{"configurable":True},
