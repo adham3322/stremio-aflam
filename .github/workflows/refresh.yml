@@ -9,17 +9,34 @@ concurrency: refresh
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
+      - name: Look for the YouTube key
+        id: key
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: |
+          if [ -n "$YOUTUBE_API_KEY" ]; then echo "found=yes" >> "$GITHUB_OUTPUT"
+          else echo "::notice::No YOUTUBE_API_KEY secret yet, so the list was left as it is. The README says how to add one."; fi
       - uses: actions/checkout@v4
+        if: steps.key.outputs.found == 'yes'
       - uses: actions/setup-python@v5
+        if: steps.key.outputs.found == 'yes'
         with:
           python-version: "3.12"
-      - run: sudo apt-get install -y --no-install-recommends libfribidi0
-      - run: pip install yt-dlp pillow
-      - run: python collect.py
-      - run: python build.py
+      - name: Install the poster tools
+        if: steps.key.outputs.found == 'yes'
+        run: sudo apt-get install -y --no-install-recommends libfribidi0 && pip install pillow
+      - name: Read the channels
+        if: steps.key.outputs.found == 'yes'
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python collect.py
+      - name: Build the addon
+        if: steps.key.outputs.found == 'yes'
+        run: python build.py
       - name: Save
+        if: steps.key.outputs.found == 'yes'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
